@@ -1,6 +1,6 @@
 # @mastra/voyageai
 
-VoyageAI embeddings integration for Mastra. Provides text, multimodal, and contextualized chunk embeddings using the official VoyageAI TypeScript SDK.
+Voyage AI by MongoDB embeddings integration for Mastra. Provides text, multimodal, and contextualized chunk embeddings using the official Voyage AI TypeScript SDK.
 
 ## Installation
 
@@ -30,7 +30,7 @@ const queryResult = await model.doEmbed({ values: ['search query'] });
 
 ## Documentation
 
-- [VoyageAI embedding models and configuration](https://mastra.ai/models/embeddings#voyageai)
+- [Voyage AI by MongoDB embedding models and configuration](https://mastra.ai/models/embeddings#voyage-ai-by-mongodb)
 
 ## Changelog
 

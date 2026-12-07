@@ -4,7 +4,9 @@
  * Implements EmbeddingModelV2 and EmbeddingModelV3 interfaces for Mastra integration.
  */
 
-import { VoyageAIClient } from 'voyageai';
+import type { VoyageAIClient } from 'voyageai';
+import { countTokens, splitIntoBatches } from './batching';
+import { createVoyageClient } from './client';
 import type { VoyageTextModel, VoyageTextEmbeddingConfig, VoyageProviderOptions, VoyageInputType } from './types';
 import { TEXT_MODEL_INFO } from './types';
 
@@ -17,51 +19,11 @@ function toSdkInputType(inputType: VoyageInputType | undefined): 'query' | 'docu
 }
 
 /**
- * Split texts into batches that respect the model's maxInputTokens limit.
- * Uses the SDK's tokenize() method for accurate token counting.
- */
-async function createTokenAwareBatches(
-  client: VoyageAIClient,
-  model: string,
-  texts: string[],
-  maxTokens: number,
-  maxInputsPerBatch: number,
-): Promise<string[][]> {
-  const tokenResults = await client.tokenize(texts, model);
-
-  const batches: string[][] = [];
-  let currentBatch: string[] = [];
-  let currentTokens = 0;
-
-  for (let i = 0; i < texts.length; i++) {
-    const tokenCount = tokenResults[i]?.ids.length ?? 0;
-
-    if (
-      currentBatch.length > 0 &&
-      (currentTokens + tokenCount > maxTokens || currentBatch.length >= maxInputsPerBatch)
-    ) {
-      batches.push(currentBatch);
-      currentBatch = [];
-      currentTokens = 0;
-    }
-
-    currentBatch.push(texts[i]!);
-    currentTokens += tokenCount;
-  }
-
-  if (currentBatch.length > 0) {
-    batches.push(currentBatch);
-  }
-
-  return batches;
-}
-
-/**
  * VoyageAI Text Embedding Model - V2 Implementation
  *
  * Implements the EmbeddingModelV2 interface from AI SDK v5.
  * Uses token-aware batching to split large inputs into batches
- * that respect the model's maxInputTokens limit.
+ * that respect the model's per-request token limit and the 1000 input limit.
  */
 export class VoyageTextEmbeddingModelV2 {
   readonly specificationVersion = 'v2' as const;
@@ -72,27 +34,20 @@ export class VoyageTextEmbeddingModelV2 {
 
   private client: VoyageAIClient;
   private config: VoyageTextEmbeddingConfig;
-  private maxInputTokens: number;
+  /** Per-request token limit; undefined when Voyage documents none (split by input count only). */
+  private maxRequestTokens: number | undefined;
 
   constructor(config: VoyageTextEmbeddingConfig) {
     this.modelId = config.model;
     this.config = config;
-    this.maxInputTokens = TEXT_MODEL_INFO[config.model]?.maxInputTokens ?? 32000;
-
-    const apiKey = config.apiKey || process.env.VOYAGE_API_KEY;
-    if (!apiKey) {
-      throw new Error(
-        'VoyageAI API key is required. Set VOYAGE_API_KEY environment variable or pass apiKey in config.',
-      );
-    }
-
-    this.client = new VoyageAIClient({ apiKey, ...(config.baseUrl ? { baseUrl: config.baseUrl } : {}) });
+    this.maxRequestTokens = TEXT_MODEL_INFO[config.model]?.maxRequestTokens;
+    this.client = createVoyageClient(config);
   }
 
   /**
    * Generate embeddings for the provided text values.
    * Automatically splits inputs into token-aware batches when total tokens
-   * would exceed the model's limit.
+   * would exceed the model's per-request limit. Embeddings come back in input order.
    */
   async doEmbed(args: {
     values: string[];
@@ -108,13 +63,12 @@ export class VoyageTextEmbeddingModelV2 {
     const outputDtype = providerOptions?.voyage?.outputDtype ?? this.config.outputDtype;
     const truncation = providerOptions?.voyage?.truncation ?? this.config.truncation ?? true;
 
-    const batches = await createTokenAwareBatches(
-      this.client,
-      this.modelId,
-      values,
-      this.maxInputTokens,
-      this.maxEmbeddingsPerCall,
-    );
+    // Token counts come from the SDK tokenizer, and only when the model has a documented token limit.
+    const limits =
+      this.maxRequestTokens === undefined
+        ? []
+        : [{ weights: await countTokens(this.client, this.modelId, values), max: this.maxRequestTokens }];
+    const batches = splitIntoBatches(values, this.maxEmbeddingsPerCall, limits);
 
     const allEmbeddings: number[][] = [];
 

@@ -21,6 +21,7 @@ vi.mock('voyageai', () => {
       }
       embed = mockEmbed;
       tokenize = mockTokenize;
+      appendClientMetadata = vi.fn();
     },
   };
 });
@@ -321,5 +322,84 @@ describe('Factory functions', () => {
 
     expect(model.specificationVersion).toBe('v2');
     expect(model.modelId).toBe('voyage-3.5');
+  });
+});
+
+describe('Per-request token limits', () => {
+  const originalEnv = process.env;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env = { ...originalEnv, VOYAGE_API_KEY: 'test-api-key' };
+    mockEmbed.mockImplementation(async (req: { input: string[] }) => ({
+      data: req.input.map((_, i) => ({ embedding: [i], index: i })),
+    }));
+  });
+
+  afterEach(() => {
+    process.env = originalEnv;
+  });
+
+  function tokensPerText(count: number) {
+    mockTokenize.mockImplementation((texts: string[]) =>
+      Promise.resolve(texts.map(() => ({ tokens: [], ids: new Array(count) }))),
+    );
+  }
+
+  it.each([
+    ['voyage-4-large', 120000],
+    ['voyage-3-large', 120000],
+    ['voyage-code-3', 120000],
+    ['voyage-finance-2', 120000],
+    ['voyage-law-2', 120000],
+    ['voyage-4', 320000],
+    ['voyage-3.5', 320000],
+    ['voyage-4-lite', 1000000],
+    ['voyage-3.5-lite', 1000000],
+  ] as const)('%s allows %i tokens per request', async (model, limit) => {
+    expect(TEXT_MODEL_INFO[model].maxRequestTokens).toBe(limit);
+
+    // Two texts that together are exactly at the limit share a request, one more token splits them.
+    tokensPerText(limit / 2);
+    await new VoyageTextEmbeddingModelV2({ model }).doEmbed({ values: ['a', 'b'] });
+    expect(mockEmbed).toHaveBeenCalledTimes(1);
+
+    mockEmbed.mockClear();
+    mockTokenize.mockImplementation((texts: string[]) =>
+      Promise.resolve(texts.map((_, i) => ({ tokens: [], ids: new Array(limit / 2 + i) }))),
+    );
+    await new VoyageTextEmbeddingModelV2({ model }).doEmbed({ values: ['a', 'b'] });
+    expect(mockEmbed).toHaveBeenCalledTimes(2);
+  });
+
+  it('counts tokens with the model being embedded', async () => {
+    tokensPerText(1);
+    await new VoyageTextEmbeddingModelV2({ model: 'voyage-code-3' }).doEmbed({ values: ['a'] });
+    expect(mockTokenize).toHaveBeenCalledWith(['a'], 'voyage-code-3');
+  });
+
+  it('invents no token limit for voyage-code-4: it splits by input count only and does not tokenize', async () => {
+    expect(TEXT_MODEL_INFO['voyage-code-4'].maxRequestTokens).toBeUndefined();
+
+    const texts = Array.from({ length: 1001 }, (_, i) => `t${i}`);
+    const result = await new VoyageTextEmbeddingModelV2({ model: 'voyage-code-4' }).doEmbed({ values: texts });
+
+    expect(mockTokenize).not.toHaveBeenCalled();
+    expect(mockEmbed.mock.calls.map(c => c[0].input.length)).toEqual([1000, 1]);
+    expect(result.embeddings).toHaveLength(1001);
+  });
+
+  it('returns vectors in input order when the input is split', async () => {
+    tokensPerText(200000); // voyage-3.5 allows 320000: one text per request
+    mockEmbed.mockImplementation(async (req: { input: string[] }) => ({
+      data: [{ embedding: [Number(req.input[0]!.slice(1))], index: 0 }],
+    }));
+
+    const result = await new VoyageTextEmbeddingModelV2({ model: 'voyage-3.5' }).doEmbed({
+      values: ['t0', 't1', 't2'],
+    });
+
+    expect(mockEmbed).toHaveBeenCalledTimes(3);
+    expect(result.embeddings).toEqual([[0], [1], [2]]);
   });
 });

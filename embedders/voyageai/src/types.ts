@@ -1,5 +1,5 @@
 /**
- * VoyageAI Embeddings - Type Definitions
+ * Voyage AI by MongoDB Embeddings - Type Definitions
  */
 
 // ============================================================================
@@ -158,7 +158,7 @@ export interface VoyageMultimodalEmbeddingConfig {
  * Configuration for VoyageAI contextualized chunk embedding models
  */
 export interface VoyageContextualizedEmbeddingConfig {
-  /** The model to use (voyage-context-3) */
+  /** The model to use (voyage-context-3 or voyage-context-4) */
   model: VoyageContextModel;
   /** API key (defaults to VOYAGE_API_KEY env var) */
   apiKey?: string;
@@ -202,7 +202,14 @@ export interface VoyageProviderOptions {
  */
 export interface VoyageModelInfo {
   id: VoyageModel;
+  /** Largest input size this integration was configured with for the model. */
   maxInputTokens: number;
+  /**
+   * Maximum total tokens Voyage accepts in one request, the limit batching splits by.
+   * Undefined when Voyage documents no limit for the model; requests are then split
+   * only by the 1000 input limit.
+   */
+  maxRequestTokens?: number;
   defaultDimension: number;
   supportedDimensions?: VoyageOutputDimension[];
   isMultimodal: boolean;
@@ -215,6 +222,7 @@ export interface VoyageModelInfo {
 export const TEXT_MODEL_INFO: Record<VoyageTextModel, Omit<VoyageModelInfo, 'id'>> = {
   'voyage-4-large': {
     maxInputTokens: 120000,
+    maxRequestTokens: 120000,
     defaultDimension: 1024,
     supportedDimensions: [256, 512, 1024, 2048],
     isMultimodal: false,
@@ -222,6 +230,7 @@ export const TEXT_MODEL_INFO: Record<VoyageTextModel, Omit<VoyageModelInfo, 'id'
   },
   'voyage-4': {
     maxInputTokens: 320000,
+    maxRequestTokens: 320000,
     defaultDimension: 1024,
     supportedDimensions: [256, 512, 1024, 2048],
     isMultimodal: false,
@@ -229,6 +238,7 @@ export const TEXT_MODEL_INFO: Record<VoyageTextModel, Omit<VoyageModelInfo, 'id'
   },
   'voyage-4-lite': {
     maxInputTokens: 1000000,
+    maxRequestTokens: 1000000,
     defaultDimension: 1024,
     supportedDimensions: [256, 512, 1024, 2048],
     isMultimodal: false,
@@ -236,6 +246,7 @@ export const TEXT_MODEL_INFO: Record<VoyageTextModel, Omit<VoyageModelInfo, 'id'
   },
   'voyage-3-large': {
     maxInputTokens: 120000,
+    maxRequestTokens: 120000,
     defaultDimension: 1024,
     supportedDimensions: [256, 512, 1024, 2048],
     isMultimodal: false,
@@ -243,6 +254,7 @@ export const TEXT_MODEL_INFO: Record<VoyageTextModel, Omit<VoyageModelInfo, 'id'
   },
   'voyage-3.5': {
     maxInputTokens: 320000,
+    maxRequestTokens: 320000,
     defaultDimension: 1024,
     supportedDimensions: [256, 512, 1024, 2048],
     isMultimodal: false,
@@ -250,11 +262,13 @@ export const TEXT_MODEL_INFO: Record<VoyageTextModel, Omit<VoyageModelInfo, 'id'
   },
   'voyage-3.5-lite': {
     maxInputTokens: 1000000,
+    maxRequestTokens: 1000000,
     defaultDimension: 1024,
     supportedDimensions: [256, 512, 1024, 2048],
     isMultimodal: false,
     isContextualized: false,
   },
+  // Voyage documents no per-request token limit for voyage-code-4, so none is set.
   'voyage-code-4': {
     maxInputTokens: 32000,
     defaultDimension: 1024,
@@ -264,6 +278,7 @@ export const TEXT_MODEL_INFO: Record<VoyageTextModel, Omit<VoyageModelInfo, 'id'
   },
   'voyage-code-3': {
     maxInputTokens: 32000,
+    maxRequestTokens: 120000,
     defaultDimension: 1024,
     supportedDimensions: [256, 512, 1024, 2048],
     isMultimodal: false,
@@ -271,12 +286,14 @@ export const TEXT_MODEL_INFO: Record<VoyageTextModel, Omit<VoyageModelInfo, 'id'
   },
   'voyage-finance-2': {
     maxInputTokens: 32000,
+    maxRequestTokens: 120000,
     defaultDimension: 1024,
     isMultimodal: false,
     isContextualized: false,
   },
   'voyage-law-2': {
     maxInputTokens: 32000,
+    maxRequestTokens: 120000,
     defaultDimension: 1024,
     isMultimodal: false,
     isContextualized: false,
@@ -307,6 +324,7 @@ export const MULTIMODAL_MODEL_INFO: Record<VoyageMultimodalModel, Omit<VoyageMod
 export const CONTEXTUALIZED_MODEL_INFO: Record<VoyageContextModel, Omit<VoyageModelInfo, 'id'>> = {
   'voyage-context-3': {
     maxInputTokens: 32000,
+    maxRequestTokens: 120000,
     defaultDimension: 1024,
     supportedDimensions: [256, 512, 1024, 2048],
     isMultimodal: false,
@@ -314,6 +332,7 @@ export const CONTEXTUALIZED_MODEL_INFO: Record<VoyageContextModel, Omit<VoyageMo
   },
   'voyage-context-4': {
     maxInputTokens: 32000,
+    maxRequestTokens: 120000,
     defaultDimension: 1024,
     supportedDimensions: [256, 512, 1024, 2048],
     isMultimodal: false,
@@ -351,6 +370,8 @@ export interface VoyageContextualizedChunkEmbedding {
   embedding?: number[];
   /** The index of this chunk within the document */
   index?: number;
+  /** The chunk text, returned when the API chunked the document (auto-chunking) */
+  text?: string;
 }
 
 /**

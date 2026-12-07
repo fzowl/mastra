@@ -1306,9 +1306,9 @@ export const mongodbAgent = new Agent({
 })
 ```
 
-### Vector embeddings with VoyageAI
+### Vector embeddings with Voyage AI by MongoDB
 
-VoyageAI provides specialized embedding models optimized for retrieval tasks. VoyageAI is also integrated with MongoDB Atlas for multimodal embeddings.
+Voyage AI by MongoDB provides specialized embedding models optimized for retrieval tasks. It's also integrated with MongoDB Atlas for multimodal embeddings.
 
 ```bash npm2yarn
 npm install @mastra/voyageai@latest
@@ -1324,8 +1324,9 @@ import { voyage } from '@mastra/voyageai'
 
 export const mongodbVoyageAgent = new Agent({
   id: 'mongodb-voyage-agent',
-  name: 'MongoDB VoyageAI Agent',
-  instructions: 'You are an AI agent with semantic recall powered by VoyageAI and MongoDB.',
+  name: 'MongoDB Voyage AI Agent',
+  instructions:
+    'You are an AI agent with semantic recall powered by Voyage AI by MongoDB embeddings and MongoDB.',
   model: '__GATEWAY_OPENAI_MODEL__',
   memory: new Memory({
     storage: new MongoDBStore({
@@ -1338,7 +1339,7 @@ export const mongodbVoyageAgent = new Agent({
       uri: process.env.MONGODB_URI!,
       dbName: process.env.MONGODB_DB_NAME!,
     }),
-    embedder: voyage, // VoyageAI's default model (voyage-3.5, 1024 dimensions)
+    embedder: voyage, // Voyage AI's default model (voyage-3.5, 1024 dimensions)
     options: {
       lastMessages: 10,
       semanticRecall: {
@@ -1350,9 +1351,9 @@ export const mongodbVoyageAgent = new Agent({
 })
 ```
 
-For detailed VoyageAI embedding examples including specialized models, multimodal embeddings, and retrieval optimization, see the [VoyageAI embeddings documentation](/models/embeddings#voyageai).
+For detailed Voyage AI by MongoDB embedding examples including specialized models, multimodal embeddings, and retrieval optimization, see the [Voyage AI by MongoDB embeddings documentation](/models/embeddings#voyage-ai-by-mongodb).
 
 ## Related
 
 - [Metadata Filters](/reference/rag/metadata-filters)
-- [VoyageAI Embeddings Documentation](/models/embeddings#voyageai)
+- [Voyage AI by MongoDB Embeddings Documentation](/models/embeddings#voyage-ai-by-mongodb)

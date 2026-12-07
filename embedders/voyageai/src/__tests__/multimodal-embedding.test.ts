@@ -11,6 +11,7 @@ vi.mock('voyageai', () => {
         mockConstructor(opts);
       }
       multimodalEmbed = mockMultimodalEmbed;
+      appendClientMetadata = vi.fn();
     },
   };
 });
@@ -57,5 +58,29 @@ describe('VoyageMultimodalEmbeddingModel', () => {
   it('omits baseUrl from client options when not provided', () => {
     new VoyageMultimodalEmbeddingModel({ model: 'voyage-multimodal-3.5', apiKey: 'custom-key' });
     expect(mockConstructor).toHaveBeenCalledWith({ apiKey: 'custom-key' });
+  });
+});
+
+describe('VoyageMultimodalEmbeddingModel batching', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env = { ...originalEnv, VOYAGE_API_KEY: 'test-api-key' };
+  });
+  afterEach(() => {
+    process.env = originalEnv;
+  });
+
+  it('splits by the 1000 input limit and keeps input order', async () => {
+    mockMultimodalEmbed.mockImplementation(async (req: { inputs: unknown[] }) => ({
+      data: req.inputs.map((_, i) => ({ index: i, embedding: [i] })),
+    }));
+    const values = Array.from({ length: 1001 }, (_, i) => ({ content: [{ type: 'text' as const, text: `t${i}` }] }));
+
+    const model = new VoyageMultimodalEmbeddingModel({ model: 'voyage-multimodal-3.5' });
+    const result = await model.doEmbed({ values });
+
+    expect(mockMultimodalEmbed.mock.calls.map(c => c[0].inputs.length)).toEqual([1000, 1]);
+    expect(result.embeddings).toHaveLength(1001);
+    expect(result.embeddings[1000]).toEqual([0]);
   });
 });
