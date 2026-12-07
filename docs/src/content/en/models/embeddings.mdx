@@ -52,9 +52,9 @@ const embedder = new ModelRouterEmbeddingModel('deepinfra/BAAI/bge-base-en-v1.5'
 
 Set `DEEPINFRA_API_KEY` to authenticate. Any embedding model DeepInfra serves works as long as you pass the full namespaced ID (for example `deepinfra/<org>/<model>`). To target a compatible or proxy endpoint instead, pass an explicit `url` as shown in [Custom Providers](#custom-providers).
 
-### VoyageAI
+### Voyage AI by MongoDB
 
-VoyageAI provides specialized embedding models optimized for retrieval tasks. These models are available as standalone packages:
+Voyage AI by MongoDB provides specialized embedding models optimized for retrieval tasks. These models are available as standalone packages:
 
 ```bash npm2yarn
 npm install @mastra/voyageai
@@ -66,13 +66,16 @@ npm install @mastra/voyageai
 - `voyage-4` - 1024 dimensions (default), supports 256-2048 dimensions, optimized for general-purpose and multilingual retrieval (320k max tokens per batch)
 - `voyage-4-lite` - 1024 dimensions (default), supports 256-2048 dimensions, optimized for latency and cost (1M max tokens per batch)
 - `voyage-code-4` - 1024 dimensions (default), supports 256-2048 dimensions, optimized for code retrieval and coding agents
-- `voyage-code-3` - 1024 dimensions (default), supports 256-2048 dimensions, optimized for code retrieval (previous generation)
-- `voyage-finance-2` - 1024 dimensions, optimized for finance retrieval and RAG
-- `voyage-law-2` - 1024 dimensions, optimized for legal retrieval and RAG (16k context)
-- `voyage-3-large` - 1024 dimensions (default), supports 256-2048 dimensions (previous generation)
-- `voyage-3.5` - 1024 dimensions (default), supports 256-2048 dimensions (previous generation)
-- `voyage-3.5-lite` - 1024 dimensions (default), supports 256-2048 dimensions, optimized for latency and cost (previous generation)
+- `voyage-code-3` - 1024 dimensions (default), supports 256-2048 dimensions, optimized for code retrieval (previous generation, 120k max tokens per batch)
+- `voyage-finance-2` - 1024 dimensions, optimized for finance retrieval and RAG (120k max tokens per batch)
+- `voyage-law-2` - 1024 dimensions, optimized for legal retrieval and RAG (16k context, 120k max tokens per batch)
+- `voyage-3-large` - 1024 dimensions (default), supports 256-2048 dimensions (previous generation, 120k max tokens per batch)
+- `voyage-3.5` - 1024 dimensions (default), supports 256-2048 dimensions (previous generation, 320k max tokens per batch)
+- `voyage-3.5-lite` - 1024 dimensions (default), supports 256-2048 dimensions, optimized for latency and cost (previous generation, 1M max tokens per batch)
 - `voyage-multimodal-3.5` - 1024 dimensions, supports text + images
+- `voyage-context-4` and `voyage-context-3` - 1024 dimensions (default), supports 256-2048 dimensions, contextualized chunk embeddings
+
+The embedders split a call into several requests when it exceeds a model's token limit per request or Voyage's limit of 1,000 inputs per request. Token counts come from the Voyage SDK tokenizer, which needs the `@huggingface/transformers` package that `@mastra/voyageai` installs. The first call downloads the tokenizer from Hugging Face, so the host needs access to `huggingface.co` or a pre-populated cache. The embeddings come back in the order of your inputs. Voyage documents no token limit per request for `voyage-code-4`, so it's split only by the number of inputs.
 
 ```typescript
 import { voyage, voyageEmbedding } from '@mastra/voyageai'
@@ -92,7 +95,7 @@ const customModel = voyageEmbedding({
   model: 'voyage-3.5',
   inputType: 'query', // or 'document'
   outputDimension: 512, // 256, 512, 1024, or 2048
-  baseUrl: 'https://ai.mongodb.com/v1', // Optional: custom endpoint (e.g. MongoDB-hosted Voyage)
+  baseUrl: 'https://eu.ai.mongodb.com/v1', // Optional: overrides the endpoint chosen from your API key
 })
 
 const { embeddings: customEmbeddings } = await customModel.doEmbed({
@@ -100,9 +103,9 @@ const { embeddings: customEmbeddings } = await customModel.doEmbed({
 })
 ```
 
-**VoyageAI with MongoDB:**
+**Voyage AI by MongoDB with MongoDB Atlas:**
 
-VoyageAI works seamlessly with MongoDB Atlas Vector Search:
+Voyage AI by MongoDB works seamlessly with MongoDB Atlas Vector Search:
 
 ```typescript
 import { voyage } from '@mastra/voyageai'
@@ -114,7 +117,7 @@ const mongoVector = new MongoDBVector({
   dbName: process.env.MONGODB_DB_NAME,
 })
 
-// Create index matching VoyageAI dimensions
+// Create index matching Voyage AI dimensions
 await mongoVector.createIndex({
   indexName: 'documents',
   dimension: 1024, // voyage-3.5 default
@@ -149,7 +152,33 @@ const { embeddings } = await voyage.multimodal.doEmbed({
 })
 ```
 
-For more details, see the [MongoDB + VoyageAI integration guide](/integrations/vectors/mongodb#vector-embeddings-with-voyageai).
+**Contextualized embeddings:**
+
+Pass one string per document. With `inputType: 'document'`, Voyage splits each document into chunks (up to 32,000 tokens each) and returns one embedding per chunk, with the chunk texts. With `inputType: 'query'`, each string is one query and Voyage doesn't chunk it.
+
+```typescript
+import { voyageContextualizedEmbedding } from '@mastra/voyageai'
+
+const contextual = voyageContextualizedEmbedding('voyage-context-4')
+
+const { embeddings, chunkCounts, chunkTexts } = await contextual.doEmbed({
+  values: ['The full text of the first document...', 'The full text of the second document...'],
+  inputType: 'document',
+})
+
+const { embeddings: queryEmbeddings } = await contextual.doEmbed({
+  values: ['What was the revenue growth?'],
+  inputType: 'query',
+})
+```
+
+Passing documents that you already split into chunks as `string[][]` still works but is deprecated. Voyage doesn't chunk those documents again.
+
+**Endpoint:**
+
+A Voyage AI by MongoDB API key that starts with `al-` uses `https://ai.mongodb.com/v1`. Any other key uses `https://api.voyageai.com/v1`. Set `baseUrl` to use a different endpoint, such as a geography endpoint. An explicit `baseUrl` always wins.
+
+For more details, see the [MongoDB + Voyage AI by MongoDB integration guide](/integrations/vectors/mongodb#vector-embeddings-with-voyage-ai-by-mongodb).
 
 ## Authentication
 

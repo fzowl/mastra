@@ -1,7 +1,7 @@
 /**
- * @mastra/voyageai - VoyageAI Embeddings Integration for Mastra
+ * @mastra/voyageai - Voyage AI by MongoDB Embeddings Integration for Mastra
  *
- * Provides text, multimodal, and contextualized chunk embeddings using the official VoyageAI SDK.
+ * Provides text, multimodal, and contextualized chunk embeddings using the official Voyage AI SDK.
  *
  * @example Text Embeddings
  * ```typescript
@@ -50,14 +50,13 @@
  * ```typescript
  * import { voyageContextualizedEmbedding } from '@mastra/voyageai';
  *
- * const contextual = voyageContextualizedEmbedding('voyage-context-3');
+ * const contextual = voyageContextualizedEmbedding('voyage-context-4');
+ * // One string per document, Voyage chunks each document
  * const result = await contextual.doEmbed({
- *   values: [
- *     ['Doc 1 chunk 1...', 'Doc 1 chunk 2...'],
- *     ['Doc 2 chunk 1...']
- *   ],
+ *   values: ['Doc 1 full text...', 'Doc 2 full text...'],
  *   inputType: 'document',
  * });
+ * console.log(result.chunkCounts, result.chunkTexts);
  * ```
  */
 
@@ -156,7 +155,7 @@ export const voyageContextualizedEmbedding = createVoyageContextualizedEmbedding
  *
  * // Contextualized
  * const contextResult = await voyage.contextualized.doEmbed({
- *   values: [['chunk1', 'chunk2']],
+ *   values: ['A full document...'],
  *   inputType: 'document',
  * });
  * ```
@@ -200,6 +199,8 @@ export const voyage: VoyageTextEmbeddingModelV3 & {
 
   // Reranker models
   reranker: VoyageRelevanceScorer;
+  reranker3: VoyageRelevanceScorer;
+  reranker3lite: VoyageRelevanceScorer;
   reranker25: VoyageRelevanceScorer;
   reranker25lite: VoyageRelevanceScorer;
   reranker2: VoyageRelevanceScorer;
@@ -280,6 +281,8 @@ export const voyage: VoyageTextEmbeddingModelV3 & {
     context4: { get: () => lazy('context4', () => createVoyageContextualizedEmbedding('voyage-context-4')) },
     // Reranker models
     reranker: { get: () => lazy('reranker', () => createVoyageReranker('rerank-2.5')) },
+    reranker3: { get: () => lazy('reranker3', () => createVoyageReranker('rerank-3')) },
+    reranker3lite: { get: () => lazy('reranker3lite', () => createVoyageReranker('rerank-3-lite')) },
     reranker25: { get: () => lazy('reranker25', () => createVoyageReranker('rerank-2.5')) },
     reranker25lite: { get: () => lazy('reranker25lite', () => createVoyageReranker('rerank-2.5-lite')) },
     reranker2: { get: () => lazy('reranker2', () => createVoyageReranker('rerank-2')) },

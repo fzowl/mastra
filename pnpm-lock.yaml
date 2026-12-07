@@ -2136,9 +2136,12 @@ importers:
 
   embedders/voyageai:
     dependencies:
+      '@huggingface/transformers':
+        specifier: ^3.8.0
+        version: 3.8.1(@types/node@22.19.15)
       voyageai:
-        specifier: ^0.3.1
-        version: 0.3.1(encoding@0.1.14)(onnxruntime-node@1.30.0)
+        specifier: ^0.6.1
+        version: 0.6.1(@huggingface/transformers@3.8.1(@types/node@22.19.15))(encoding@0.1.14)(onnxruntime-node@1.30.0)
     devDependencies:
       '@internal/ai-sdk-v4':
         specifier: workspace:*
@@ -15188,6 +15191,9 @@ packages:
   '@huggingface/tokenizers@0.1.3':
     resolution: {integrity: sha512-8rF/RRT10u+kn7YuUbUg0OF30K8rjTc78aHpxT+qJ1uWSqxT1MHi8+9ltwYfkFYJzT/oS+qw3JVfHtNMGAdqyA==}
 
+  '@huggingface/transformers@3.8.1':
+    resolution: {integrity: sha512-tsTk4zVjImqdqjS8/AOZg2yNLd1z9S5v+7oUPpXaasDRwEDhB+xnglK1k5cad26lL5/ZIaeREgWWy0bs9y9pPA==}
+
   '@huggingface/transformers@4.2.0':
     resolution: {integrity: sha512-8BRCoBMH0XsWaEIamuR0LrJGAfftgHAfb2Vrffy0VKlSAE/MnUJ5/h/zTfEP3fDIft+nk7TqB8xXEyABGitBjQ==}
 
@@ -28095,6 +28101,12 @@ packages:
   oniguruma-to-es@4.3.6:
     resolution: {integrity: sha512-csuQ9x3Yr0cEIs/Zgx/OEt9iBw9vqIunAPQkx19R/fiMq2oGVTgcMqO/V3Ybqefr1TBvosI6jU539ksaBULJyA==}
 
+  onnxruntime-common@1.21.0:
+    resolution: {integrity: sha512-Q632iLLrtCAVOTO65dh2+mNbQir/QNTVBG3h/QdZBpns7mZ0RYbLRBgGABPbpU9351AgYy7SJf1WaeVwMrBFPQ==}
+
+  onnxruntime-common@1.22.0-dev.20250409-89f8206ba4:
+    resolution: {integrity: sha512-vDJMkfCfb0b1A836rgHj+ORuZf4B4+cc2bASQtpeoJLueuFc5DuYwjIZUBrSvx/fO5IrLjLz+oTrB3pcGlhovQ==}
+
   onnxruntime-common@1.24.0-dev.20251116-b39e144322:
     resolution: {integrity: sha512-BOoomdHYmNRL5r4iQ4bMvsl2t0/hzVQ3OM3PHD0gxeXu1PmggqBv3puZicEUVOA3AtHHYmqZtjMj9FOfGrATTw==}
 
@@ -28107,6 +28119,10 @@ packages:
   onnxruntime-common@1.31.1:
     resolution: {integrity: sha512-F+nnYNiQtmNJ95V6R/isBJqiVpdANCrsMEg1OaF+Bkbl3GAtzWLR7Ng17Ld0QtYtYJyotOHPJzOQn1Y6PLZjpg==}
 
+  onnxruntime-node@1.21.0:
+    resolution: {integrity: sha512-NeaCX6WW2L8cRCSqy3bInlo5ojjQqu2fD3D+9W5qb5irwxhEyWKXeH2vZ8W9r6VxaMPUan+4/7NDwZMtouZxEw==}
+    os: [win32, darwin, linux]
+
   onnxruntime-node@1.24.3:
     resolution: {integrity: sha512-JH7+czbc8ALA819vlTgcV+Q214/+VjGeBHDjX81+ZCD0PCVCIFGFNtT0V4sXG/1JXypKPgScQcB3ij/hk3YnTg==}
     os: [win32, darwin, linux]
@@ -28114,6 +28130,9 @@ packages:
   onnxruntime-node@1.30.0:
     resolution: {integrity: sha512-twhs1C2C/BFkz1yc5OY0KIU2GUq6DURO7hD4bx5Q2Qy3nAMJwRXW8xU3NVczE29VA9lolLOYepoD8fjTGOfIqw==}
     os: [win32, darwin, linux]
+
+  onnxruntime-web@1.22.0-dev.20250409-89f8206ba4:
+    resolution: {integrity: sha512-0uS76OPgH0hWCPrFKlL8kYVV7ckM7t/36HfbgoFw6Nd0CZVVbQC4PkrR8mBX8LtNUFZO25IQBqV2Hx2ho3FlbQ==}
 
   onnxruntime-web@1.26.0-dev.20260416-b7804b056c:
     resolution: {integrity: sha512-MD6Ss4GSpQBo6zqoJzyT9LRbKYs7x/JVN23FT24EcEvlqF4VuzPOeH6X38orZPKHQDbprn7K+SBpu0/mj2CQiw==}
@@ -31954,14 +31973,17 @@ packages:
       jsdom:
         optional: true
 
-  voyageai@0.3.1:
-    resolution: {integrity: sha512-+f6gRsnuV7gi2tFvSFWTqERkZhox1VQCT0G+ALUDAwz75OpzpqaXgy6TSRkbrf6az9WZsXoAyDtplDksHLSbag==}
+  voyageai@0.6.1:
+    resolution: {integrity: sha512-e/rzDXMUnlhE916Mlj92VEqnLAmh9uH38+/YQ8vMfobA2lDywH+5nQ8f0Xa2VyxhJa4GHM54vLuSKGOVHAeuyA==}
     engines: {node: '>=18.0.0'}
     peerDependencies:
-      '@huggingface/transformers': ^3.8.0
+      '@huggingface/transformers': ^3.8.0 || ^4.0.0
+      node-llama-cpp: ^3.22.3
       onnxruntime-node: '>=1.17.0'
     peerDependenciesMeta:
       '@huggingface/transformers':
+        optional: true
+      node-llama-cpp:
         optional: true
       onnxruntime-node:
         optional: true
@@ -38514,6 +38536,16 @@ snapshots:
   '@huggingface/tasks@0.22.2': {}
 
   '@huggingface/tokenizers@0.1.3': {}
+
+  '@huggingface/transformers@3.8.1(@types/node@22.19.15)':
+    dependencies:
+      '@huggingface/jinja': 0.5.11
+      onnxruntime-common: 1.31.1
+      onnxruntime-node: 1.21.0
+      onnxruntime-web: 1.22.0-dev.20250409-89f8206ba4
+      sharp: 0.35.5(@types/node@22.19.15)
+    transitivePeerDependencies:
+      - '@types/node'
 
   '@huggingface/transformers@4.2.0(@types/node@22.19.15)':
     dependencies:
@@ -52738,6 +52770,10 @@ snapshots:
       regex: 6.1.0
       regex-recursion: 6.0.2
 
+  onnxruntime-common@1.21.0: {}
+
+  onnxruntime-common@1.22.0-dev.20250409-89f8206ba4: {}
+
   onnxruntime-common@1.24.0-dev.20251116-b39e144322: {}
 
   onnxruntime-common@1.24.3: {}
@@ -52745,6 +52781,12 @@ snapshots:
   onnxruntime-common@1.30.0: {}
 
   onnxruntime-common@1.31.1: {}
+
+  onnxruntime-node@1.21.0:
+    dependencies:
+      global-agent: 3.0.0
+      onnxruntime-common: 1.21.0
+      tar: 7.5.24
 
   onnxruntime-node@1.24.3:
     dependencies:
@@ -52757,6 +52799,15 @@ snapshots:
       adm-zip: 0.6.1
       global-agent: 4.1.6
       onnxruntime-common: 1.30.0
+
+  onnxruntime-web@1.22.0-dev.20250409-89f8206ba4:
+    dependencies:
+      flatbuffers: 25.9.23
+      guid-typescript: 1.0.9
+      long: 5.3.2
+      onnxruntime-common: 1.22.0-dev.20250409-89f8206ba4
+      platform: 1.3.6
+      protobufjs: 8.8.0
 
   onnxruntime-web@1.26.0-dev.20260416-b7804b056c:
     dependencies:
@@ -57669,10 +57720,11 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  voyageai@0.3.1(encoding@0.1.14)(onnxruntime-node@1.30.0):
+  voyageai@0.6.1(@huggingface/transformers@3.8.1(@types/node@22.19.15))(encoding@0.1.14)(onnxruntime-node@1.30.0):
     dependencies:
       node-fetch: 2.7.0(encoding@0.1.14)
     optionalDependencies:
+      '@huggingface/transformers': 3.8.1(@types/node@22.19.15)
       onnxruntime-node: 1.30.0
     transitivePeerDependencies:
       - encoding

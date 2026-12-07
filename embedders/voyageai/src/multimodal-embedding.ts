@@ -5,7 +5,9 @@
  * Note: This uses a custom interface since the input format differs from text embeddings.
  */
 
-import { VoyageAIClient } from 'voyageai';
+import type { VoyageAIClient } from 'voyageai';
+import { splitIntoBatches } from './batching';
+import { createVoyageClient } from './client';
 import type {
   VoyageMultimodalModel,
   VoyageMultimodalEmbeddingConfig,
@@ -87,14 +89,7 @@ export class VoyageMultimodalEmbeddingModel {
     this.modelId = config.model;
     this.config = config;
 
-    const apiKey = config.apiKey || process.env.VOYAGE_API_KEY;
-    if (!apiKey) {
-      throw new Error(
-        'VoyageAI API key is required. Set VOYAGE_API_KEY environment variable or pass apiKey in config.',
-      );
-    }
-
-    this.client = new VoyageAIClient({ apiKey, ...(config.baseUrl ? { baseUrl: config.baseUrl } : {}) });
+    this.client = createVoyageClient(config);
   }
 
   /**
@@ -116,22 +111,29 @@ export class VoyageMultimodalEmbeddingModel {
     const inputType = providerOptions?.voyage?.inputType ?? this.config.inputType;
     const truncation = providerOptions?.voyage?.truncation ?? this.config.truncation ?? true;
 
-    // Convert inputs to SDK format
-    const sdkInputs = values.map(toSdkInput);
+    // Split by the 1000 input limit. Image and video tokens are counted from pixels by Voyage,
+    // which the SDK tokenizer cannot do, so no token-based splitting is applied here.
+    const batches = splitIntoBatches(values, this.maxEmbeddingsPerCall);
+    const embeddings: number[][] = [];
 
-    // The `as any` remains only for image/video content: the SDK's generated request type uses
-    // camelCase keys (imageUrl/imageBase64/videoUrl) while the Voyage wire API and our public
-    // VoyageMultimodalContent types use snake_case (image_url/...). Text content is fully typed.
-    const response = await this.client.multimodalEmbed({
-      inputs: sdkInputs as any,
-      model: this.modelId,
-      inputType: toSdkInputType(inputType),
-      truncation: truncation,
-    });
+    for (const batch of batches) {
+      // Convert inputs to SDK format
+      const sdkInputs = batch.map(toSdkInput);
 
-    // Extract embeddings from response
-    const embeddings =
-      response.data?.sort((a, b) => (a.index ?? 0) - (b.index ?? 0)).map(item => item.embedding ?? []) ?? [];
+      // The `as any` remains only for image/video content: the SDK's generated request type uses
+      // camelCase keys (imageUrl/imageBase64/videoUrl) while the Voyage wire API and our public
+      // VoyageMultimodalContent types use snake_case (image_url/...). Text content is fully typed.
+      const response = await this.client.multimodalEmbed({
+        inputs: sdkInputs as any,
+        model: this.modelId,
+        inputType: toSdkInputType(inputType),
+        truncation: truncation,
+      });
+
+      embeddings.push(
+        ...(response.data?.sort((a, b) => (a.index ?? 0) - (b.index ?? 0)).map(item => item.embedding ?? []) ?? []),
+      );
+    }
 
     return { embeddings };
   }

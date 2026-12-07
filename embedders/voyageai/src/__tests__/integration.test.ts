@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 
 /**
  * Integration tests for VoyageAI embeddings.
@@ -331,6 +331,117 @@ describeWithApiKey('VoyageAI Integration Tests', () => {
     it('should have createReranker factory on voyage object', () => {
       const reranker = voyage.createReranker({ model: 'rerank-2', truncation: false });
       expect(reranker.modelId).toBe('rerank-2');
+    });
+  });
+
+  describe('Current models and request limits', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    const textModels = [
+      'voyage-4-large',
+      'voyage-4',
+      'voyage-4-lite',
+      'voyage-code-4',
+      'voyage-3-large',
+      'voyage-3.5',
+      'voyage-3.5-lite',
+      'voyage-code-3',
+      'voyage-finance-2',
+      'voyage-law-2',
+    ] as const;
+
+    it.each(textModels)('%s returns its native 1024 dimensions', async modelName => {
+      const result = await voyageEmbedding(modelName).doEmbed({ values: ['hello'] });
+      expect(result.embeddings[0]).toHaveLength(1024);
+    });
+
+    it.each(['voyage-4-large', 'voyage-4', 'voyage-4-lite', 'voyage-code-4', 'voyage-3.5'] as const)(
+      '%s supports a smaller Matryoshka dimension',
+      async modelName => {
+        const result = await voyageEmbedding({ model: modelName, outputDimension: 256 }).doEmbed({ values: ['hello'] });
+        expect(result.embeddings[0]).toHaveLength(256);
+      },
+    );
+
+    it('rejects an unknown model with the Voyage error', async () => {
+      const model = voyageEmbedding({ model: 'voyage-nope-9' as any });
+      await expect(model.doEmbed({ values: ['hello'] })).rejects.toThrow(/not supported/);
+    });
+
+    it('splits more than 1000 inputs into several requests and keeps the order', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch');
+      const texts = Array.from({ length: 1001 }, (_, i) => `short text number ${i}`);
+      const model = voyageEmbedding('voyage-4-lite');
+
+      const result = await model.doEmbed({ values: texts });
+
+      const embeddingCalls = fetchSpy.mock.calls.filter(([url]) => String(url).endsWith('/embeddings'));
+      expect(embeddingCalls).toHaveLength(2);
+      expect(result.embeddings).toHaveLength(1001);
+
+      // The last vector, from the second request, belongs to the last text.
+      const alone = await model.doEmbed({ values: [texts[1000]!] });
+      expect(result.embeddings[1000]![0]).toBeCloseTo(alone.embeddings[0]![0]!, 3);
+      expect(result.embeddings[0]![0]).not.toBeCloseTo(alone.embeddings[0]![0]!, 3);
+    }, 60000);
+
+    it('splits by the SDK token count when a request would exceed the model token limit', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch');
+      // About 45,000 tokens each: three of them exceed voyage-4-large's 120,000 token request limit.
+      const long = 'hello '.repeat(45000);
+      const model = voyageEmbedding('voyage-4-large');
+
+      const result = await model.doEmbed({ values: [long, long, long] });
+
+      const embeddingCalls = fetchSpy.mock.calls.filter(([url]) => String(url).endsWith('/embeddings'));
+      expect(embeddingCalls).toHaveLength(2);
+      expect(result.embeddings).toHaveLength(3);
+    }, 120000);
+
+    it('lets Voyage chunk whole documents with a contextualized model', async () => {
+      const model = voyageContextualizedEmbedding('voyage-context-4');
+      const doc = 'Leafy Inc reported its Q2 results. Revenue grew 15 percent over the previous quarter.';
+
+      const result = await model.doEmbed({ values: [doc, 'Acme announced a merger.'], inputType: 'document' });
+
+      expect(result.chunkCounts).toHaveLength(2);
+      expect(result.embeddings).toHaveLength(result.chunkCounts.reduce((a, b) => a + b, 0));
+      expect(result.embeddings[0]).toHaveLength(1024);
+      expect(result.chunkTexts?.[0]?.join('')).toContain('Leafy Inc');
+    });
+
+    it('embeds contextualized queries without chunking', async () => {
+      const model = voyageContextualizedEmbedding('voyage-context-3');
+      const result = await model.doEmbed({ values: ['What was the revenue growth?'], inputType: 'query' });
+      expect(result.embeddings).toHaveLength(1);
+      expect(result.chunkTexts).toBeUndefined();
+    });
+
+    it('still accepts pre-chunked documents in document mode (deprecated)', async () => {
+      const model = voyageContextualizedEmbedding('voyage-context-4');
+      const result = await model.doEmbed({ values: [['first chunk', 'second chunk']], inputType: 'document' });
+      expect(result.chunkCounts).toEqual([2]);
+    });
+
+    it('reranks with rerank-3 and top_k', async () => {
+      const results = await voyage.reranker3.rerankDocuments(
+        'What is the capital of Japan?',
+        ['Cats are popular pets.', 'The capital of Japan is Tokyo.', 'Birds can fly.'],
+        1,
+      );
+      expect(results).toHaveLength(1);
+      expect(results[0]!.document).toBe('The capital of Japan is Tokyo.');
+    });
+
+    it('reranks with rerank-3-lite', async () => {
+      const results = await voyage.reranker3lite.rerankDocuments(
+        'capital of Japan',
+        ['Tokyo is in Japan.', 'Fish swim.'],
+        1,
+      );
+      expect(results[0]!.index).toBe(0);
     });
   });
 });

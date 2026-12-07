@@ -5,7 +5,8 @@
  * Uses VoyageAI's reranking models to score document relevance.
  */
 
-import { VoyageAIClient } from 'voyageai';
+import type { VoyageAIClient } from 'voyageai';
+import { createVoyageClient } from './client';
 import type { VoyageRerankerModel, VoyageRerankerConfig } from './types';
 
 /**
@@ -49,14 +50,7 @@ export class VoyageRelevanceScorer implements RelevanceScoreProvider {
     this.modelId = config.model;
     this.config = config;
 
-    const apiKey = config.apiKey || process.env.VOYAGE_API_KEY;
-    if (!apiKey) {
-      throw new Error(
-        'VoyageAI API key is required. Set VOYAGE_API_KEY environment variable or pass apiKey in config.',
-      );
-    }
-
-    this.client = new VoyageAIClient({ apiKey, ...(config.baseUrl ? { baseUrl: config.baseUrl } : {}) });
+    this.client = createVoyageClient(config);
   }
 
   /**

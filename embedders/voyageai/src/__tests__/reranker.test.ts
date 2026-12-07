@@ -13,6 +13,7 @@ vi.mock('voyageai', () => {
         mockConstructor(opts);
       }
       rerank = mockRerank;
+      appendClientMetadata = vi.fn();
     },
   };
 });
@@ -206,10 +207,32 @@ describe('All reranker models', () => {
     process.env.VOYAGE_API_KEY = 'test-api-key';
   });
 
-  const models = ['rerank-2.5', 'rerank-2.5-lite', 'rerank-2', 'rerank-2-lite', 'rerank-1', 'rerank-lite-1'] as const;
+  const models = [
+    'rerank-3',
+    'rerank-3-lite',
+    'rerank-2.5',
+    'rerank-2.5-lite',
+    'rerank-2',
+    'rerank-2-lite',
+    'rerank-1',
+    'rerank-lite-1',
+  ] as const;
 
   it.each(models)('should create scorer for %s', model => {
     const scorer = createVoyageReranker(model);
     expect(scorer.modelId).toBe(model);
+  });
+});
+
+describe('Preconfigured rerankers on the voyage export', () => {
+  beforeEach(() => {
+    process.env.VOYAGE_API_KEY = 'test-api-key';
+  });
+
+  it('exposes rerank-3 and rerank-3-lite and keeps rerank-2.5 as the default', async () => {
+    const { voyage } = await import('../index');
+    expect(voyage.reranker3.modelId).toBe('rerank-3');
+    expect(voyage.reranker3lite.modelId).toBe('rerank-3-lite');
+    expect(voyage.reranker.modelId).toBe('rerank-2.5');
   });
 });
